@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Netflix AI 雙字幕</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="workbench">
+      <header class="nav-edge">
+        <div>
+          <p class="brand">Netflix 字譯</p>
+          <h1>整集翻好，一起看。</h1>
+        </div>
+        <label class="switch" aria-label="啟用雙字幕">
+          <input id="enabled" type="checkbox">
+          <span aria-hidden="true"></span>
+        </label>
+      </header>
+
+      <section class="status-panel" aria-labelledby="status-title">
+        <div class="status-mark" aria-hidden="true"></div>
+        <div>
+          <h2 id="status-title">Netflix 狀態</h2>
+          <p id="page-status" role="status" aria-live="polite">正在連線…</p>
+        </div>
+        <output id="cue-count">...</output>
+      </section>
+
+      <form id="settings-form">
+        <div class="field-pair">
+          <label class="field">
+            <span>原文</span>
+            <select id="source-language" disabled>
+              <option value="ja">日本語</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>主字幕</span>
+            <select id="target-language" disabled>
+              <option value="zh-TW">繁體中文（台灣）</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Gemini 模型</span>
+          <select id="model">
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
+          </select>
+        </label>
+
+        <div class="inline-setting">
+          <div>
+            <label for="show-secondary">顯示日文副字幕</label>
+            <p>繁中在上，日文在下。</p>
+          </div>
+          <input id="show-secondary" type="checkbox">
+        </div>
+
+        <label class="field range-field">
+          <span>字幕大小 <output id="font-scale-value">100%</output></span>
+          <input id="font-scale" type="range" min="0.75" max="1.5" step="0.05">
+        </label>
+
+        <button id="translate" class="primary-button" type="button" data-state="disabled" disabled>
+          <span class="button-label">播放後可翻譯</span>
+        </button>
+      </form>
+
+      <footer class="foot-line">
+        <span id="key-status">檢查 API key…</span>
+        <button id="open-options" class="text-button" type="button">API 設定</button>
+      </footer>
+    </main>
+    <script src="shared/settings.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,128 @@
+"use strict";
+
+const elements = {
+  enabled: document.querySelector("#enabled"),
+  sourceLanguage: document.querySelector("#source-language"),
+  targetLanguage: document.querySelector("#target-language"),
+  model: document.querySelector("#model"),
+  showSecondary: document.querySelector("#show-secondary"),
+  fontScale: document.querySelector("#font-scale"),
+  fontScaleValue: document.querySelector("#font-scale-value"),
+  translate: document.querySelector("#translate"),
+  pageStatus: document.querySelector("#page-status"),
+  statusPanel: document.querySelector(".status-panel"),
+  cueCount: document.querySelector("#cue-count"),
+  keyStatus: document.querySelector("#key-status"),
+  openOptions: document.querySelector("#open-options"),
+};
+
+async function getActiveTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab;
+}
+
+async function notifyPage() {
+  const tab = await getActiveTab();
+  if (!tab?.id) return;
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: "SETTINGS_UPDATED" });
+  } catch {
+    // A non-Netflix active tab has no content script.
+  }
+}
+
+async function saveSettings() {
+  const stored = await chrome.storage.local.get("settings");
+  const settings = SubtitleSettings.mergeSettings({
+    ...stored.settings,
+    enabled: elements.enabled.checked,
+    sourceLanguage: elements.sourceLanguage.value,
+    targetLanguage: elements.targetLanguage.value,
+    model: elements.model.value,
+    showSecondary: elements.showSecondary.checked,
+    fontScale: Number(elements.fontScale.value),
+  });
+  await chrome.storage.local.set({ settings });
+  elements.fontScaleValue.textContent = `${Math.round(settings.fontScale * 100)}%`;
+  await notifyPage();
+}
+
+async function loadSettings() {
+  const response = await chrome.runtime.sendMessage({ type: "GET_SETTINGS" });
+  if (!response?.ok) throw new Error(response?.error || "無法讀取設定");
+  const settings = response.settings;
+  elements.enabled.checked = settings.enabled;
+  elements.sourceLanguage.value = settings.sourceLanguage;
+  elements.targetLanguage.value = settings.targetLanguage;
+  elements.model.value = settings.model;
+  elements.showSecondary.checked = settings.showSecondary;
+  elements.fontScale.value = String(settings.fontScale);
+  elements.fontScaleValue.textContent = `${Math.round(settings.fontScale * 100)}%`;
+}
+
+async function refreshPageStatus() {
+  const tab = await getActiveTab();
+  if (!tab?.id) throw new Error("找不到目前分頁");
+  try {
+    const response = await chrome.tabs.sendMessage(tab.id, { type: "GET_PAGE_STATUS" });
+    if (!response?.ok) throw new Error(response?.error || "Netflix 尚未就緒");
+    elements.pageStatus.textContent = response.detail;
+    elements.statusPanel.dataset.state = response.status;
+    elements.cueCount.textContent = response.cueCount ? `${response.translatedCount}/${response.cueCount}` : "...";
+    elements.translate.disabled = !response.playbackStarted;
+    elements.translate.dataset.state = response.playbackStarted ? "default" : "disabled";
+    elements.translate.querySelector(".button-label").textContent = response.playbackStarted ? "重新翻譯這一集" : "播放後可翻譯";
+  } catch {
+    elements.pageStatus.textContent = "請開啟 Netflix 播放頁";
+    elements.statusPanel.dataset.state = "error";
+    elements.cueCount.textContent = "...";
+    elements.translate.disabled = true;
+    elements.translate.dataset.state = "disabled";
+    elements.translate.querySelector(".button-label").textContent = "播放後可翻譯";
+  }
+}
+
+async function refreshKeyStatus() {
+  const [settingsResult, buildResult] = await Promise.all([
+    chrome.storage.local.get("settings"),
+    chrome.runtime.sendMessage({ type: "HAS_BUILD_API_KEY" }),
+  ]);
+  elements.keyStatus.textContent = settingsResult.settings?.apiKey || buildResult?.hasKey ? "API key 已設定" : "缺少 API key";
+}
+
+async function retranslate() {
+  elements.translate.disabled = true;
+  elements.translate.dataset.state = "loading";
+  elements.translate.querySelector(".button-label").textContent = "整集翻譯中…";
+  try {
+    await saveSettings();
+    const tab = await getActiveTab();
+    const response = await chrome.tabs.sendMessage(tab.id, { type: "RETRANSLATE" });
+    if (!response?.ok) throw new Error(response?.error || "無法重新翻譯");
+    elements.translate.dataset.state = "success";
+    elements.translate.querySelector(".button-label").textContent = "已完成整集翻譯 ✓";
+    await refreshPageStatus();
+  } catch (error) {
+    elements.translate.dataset.state = "error";
+    elements.translate.querySelector(".button-label").textContent = error.message;
+  } finally {
+    elements.translate.disabled = false;
+    setTimeout(() => {
+      void refreshPageStatus();
+    }, 2500);
+  }
+}
+
+for (const element of [elements.enabled, elements.model, elements.showSecondary, elements.fontScale]) {
+  element.addEventListener("change", () => void saveSettings());
+}
+elements.fontScale.addEventListener("input", () => {
+  elements.fontScaleValue.textContent = `${Math.round(Number(elements.fontScale.value) * 100)}%`;
+});
+elements.translate.addEventListener("click", () => void retranslate());
+elements.openOptions.addEventListener("click", () => chrome.runtime.openOptionsPage());
+
+Promise.all([loadSettings(), refreshPageStatus(), refreshKeyStatus()]).catch((error) => {
+  elements.pageStatus.textContent = error.message;
+  elements.statusPanel.dataset.state = "error";
+});

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Netflix AI 雙字幕設定</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="brand">Netflix 字譯</p>
+        <h1>Gemini API <span>設定</span></h1>
+        <p class="lede">本機 build 會讀取專案的 <code>.env</code>。這裡可另存瀏覽器專用 key，並優先於 build key。</p>
+      </header>
+
+      <form id="api-form">
+        <label class="field" for="api-key">
+          <span>Gemini API key</span>
+          <input id="api-key" name="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" aria-describedby="api-helper">
+        </label>
+        <p id="api-helper" class="helper">Key 僅存於 Chrome extension local storage。清空後會改用 build key。</p>
+        <div class="actions">
+          <button id="save" class="primary-button" type="submit">儲存 API key</button>
+          <button id="clear" class="secondary-button" type="button">清除瀏覽器 key</button>
+        </div>
+        <p id="save-status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <script src="shared/settings.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

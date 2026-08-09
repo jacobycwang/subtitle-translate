@@ -1,0 +1,5 @@
+.env
+dist/
+src/config.js
+.DS_Store
+

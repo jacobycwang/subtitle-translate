@@ -1,0 +1,133 @@
+html.nats-active .player-timedtext-text-container {
+  opacity: 0 !important;
+}
+
+#nats-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  overflow: clip;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+#nats-overlay .nats-status {
+  position: absolute;
+  inset-block-start: clamp(1rem, 3vh, 1.75rem);
+  inset-inline-end: clamp(1rem, 2.5vw, 1.75rem);
+  max-width: min(32rem, calc(100% - 2rem));
+  padding: 0.55rem 0.8rem;
+  border: var(--rule-thin) solid oklch(95% 0.012 90 / 0.16);
+  border-radius: var(--radius-control);
+  background: var(--color-glass);
+  box-shadow: inset 0 1px 0 oklch(95% 0.012 90 / 0.08), 0 0.75rem 2.5rem var(--color-shadow);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  opacity: 1;
+  transform: translateY(0);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+
+#nats-overlay[data-state="ready"] .nats-status,
+#nats-overlay[data-state="waiting"] .nats-status {
+  opacity: 0;
+  transform: translateY(-0.35rem);
+}
+
+#nats-overlay[data-state="error"] .nats-status {
+  border-color: var(--color-error);
+}
+
+#nats-overlay .nats-cues {
+  position: absolute;
+  inset-inline: clamp(1rem, 7vw, 5rem);
+  inset-block-end: clamp(6.5rem, 13vh, 9.5rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.12em;
+  opacity: 0;
+  transform: translateY(0.35rem);
+  transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+#nats-overlay.has-cue .nats-cues {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#nats-overlay p {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(88%, 34em);
+  margin: 0;
+  padding: 0 0.1em;
+  background: transparent;
+  color: var(--color-subtitle-main);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1px var(--color-subtitle-edge);
+  text-shadow: 0 0.06em 0.08em var(--color-subtitle-shadow), 0 0.12em 0.24em var(--color-subtitle-shadow), 0 0.28em 0.7em var(--color-shadow);
+}
+
+#nats-overlay .nats-main {
+  font-size: clamp(var(--nats-main-min, var(--text-subtitle-main-min)), var(--nats-main-fluid, var(--text-subtitle-main-fluid)), var(--nats-main-max, var(--text-subtitle-main-max)));
+  font-weight: 750;
+  letter-spacing: 0.008em;
+  line-height: 1.28;
+}
+
+#nats-overlay .nats-secondary {
+  background: transparent;
+  color: var(--color-subtitle-secondary);
+  font-size: clamp(var(--nats-secondary-min, var(--text-subtitle-secondary-min)), var(--nats-secondary-fluid, var(--text-subtitle-secondary-fluid)), var(--nats-secondary-max, var(--text-subtitle-secondary-max)));
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  line-height: 1.38;
+  -webkit-text-stroke-width: 0.7px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #nats-overlay .nats-status {
+    background: var(--color-glass-solid);
+  }
+}
+
+@media (max-width: 40rem) {
+  #nats-overlay .nats-cues {
+    inset-inline: 0.65rem;
+    inset-block-end: 15%;
+  }
+
+  #nats-overlay p {
+    max-width: 96%;
+    -webkit-text-stroke-width: 0.85px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #nats-overlay .nats-status {
+    background: var(--color-glass-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nats-overlay *,
+  #nats-overlay *::before,
+  #nats-overlay *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
