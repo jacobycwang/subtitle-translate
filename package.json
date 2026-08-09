@@ -5,6 +5,8 @@
   "description": "Context-aware Japanese to Traditional Chinese dual subtitles for Netflix.",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "eval:dataset": "node scripts/build-eval-dataset.cjs",
+    "eval:prompts": "node scripts/evaluate-prompts.cjs",
     "test": "node --test",
     "check": "npm test && npm run build"
   },
@@ -12,4 +14,3 @@
     "node": ">=22"
   }
 }
-

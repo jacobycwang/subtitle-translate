@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local Netflix subtitle evaluation dataset",
+  "type": "object",
+  "required": ["version", "source", "titles"],
+  "properties": {
+    "version": { "const": 1 },
+    "source": { "const": "netflix-official-subtitles" },
+    "titles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["netflixId", "samples"],
+        "properties": {
+          "netflixId": { "type": "string" },
+          "title": { "type": "string" },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "start", "end", "ja", "zhTW"],
+              "properties": {
+                "id": { "type": "string" },
+                "start": { "type": "number" },
+                "end": { "type": "number" },
+                "ja": { "type": "string" },
+                "zhTW": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
