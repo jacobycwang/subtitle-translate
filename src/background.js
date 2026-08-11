@@ -38,12 +38,37 @@ async function setCached(cacheKey, translations) {
   if (expired.length) await chrome.storage.local.remove(expired.map((item) => `${CACHE_PREFIX}${item}`));
 }
 
+async function checkCache(message) {
+  const settings = await getSettings();
+  const model = message.model || settings.model;
+  const watchId = message.watchId || "";
+  const fingerprint = JSON.stringify({
+    watchId,
+    cues: message.cues.map(({ id, start, end, text }) => ({ id, start, end, text })),
+    sourceLanguage: settings.sourceLanguage,
+    targetLanguage: settings.targetLanguage,
+    model,
+  });
+  const cacheKey = await digest(fingerprint);
+  const cached = await getCached(cacheKey);
+  if (cached) {
+    try {
+      const translations = GeminiTranslation.validateTranslations(cached, message.cues);
+      return { cached: true, translations, cacheKey };
+    } catch {
+      await removeCached(cacheKey);
+    }
+  }
+  return { cached: false };
+}
+
 async function translate(message) {
   const settings = await getSettings();
   const model = message.model || settings.model;
+  const watchId = message.watchId || "";
   const fingerprint = JSON.stringify({
+    watchId,
     cues: message.cues.map(({ id, start, end, text }) => ({ id, start, end, text })),
-    metadata: message.metadata,
     sourceLanguage: settings.sourceLanguage,
     targetLanguage: settings.targetLanguage,
     model,
@@ -74,13 +99,14 @@ async function translate(message) {
 
 async function handleMessage(message) {
   if (message?.type === "GET_SETTINGS") return { settings: await getSettings() };
+  if (message?.type === "CHECK_CACHE") return checkCache(message);
   if (message?.type === "TRANSLATE_EPISODE") return translate(message);
   if (message?.type === "HAS_BUILD_API_KEY") return { hasKey: Boolean(globalThis.BUILD_CONFIG?.geminiApiKey) };
   throw new Error(`Unknown extension message: ${message?.type || "empty"}`);
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!new Set(["GET_SETTINGS", "TRANSLATE_EPISODE", "HAS_BUILD_API_KEY"]).has(message?.type)) return false;
+  if (!new Set(["GET_SETTINGS", "CHECK_CACHE", "TRANSLATE_EPISODE", "HAS_BUILD_API_KEY"]).has(message?.type)) return false;
   handleMessage(message)
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((error) => sendResponse({ ok: false, error: error.message }));

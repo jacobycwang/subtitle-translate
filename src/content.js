@@ -94,10 +94,26 @@
     return overlay;
   }
 
+  function notifyStatusChanged() {
+    ensureOverlay();
+    chrome.runtime.sendMessage({
+      type: "PAGE_STATUS_CHANGED",
+      status: state.status,
+      detail: state.detail,
+      cueCount: state.cues.length,
+      translatedCount: state.translations.size,
+      playbackStarted: state.playbackStarted,
+      metadata: state.metadata,
+      watchId: state.watchId,
+    }).catch(() => {
+      // Ignore background/popup messaging errors
+    });
+  }
+
   function setStatus(status, detail) {
     state.status = status;
     state.detail = detail;
-    ensureOverlay();
+    notifyStatusChanged();
   }
 
   function syncPlaybackState() {
@@ -139,6 +155,25 @@
     return `${cues.length}|${cues[0]?.text || ""}|${cues.at(-1)?.text || ""}|${cues.at(-1)?.end || 0}`;
   }
 
+  async function checkForCachedTranslations() {
+    if (!state.cues.length || state.translations.size) return;
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: "CHECK_CACHE",
+        watchId: state.watchId,
+        cues: state.cues,
+        model: state.settings?.model,
+      });
+      if (response?.ok && response?.cached && response?.translations) {
+        state.translations = new Map(response.translations.map(({ id, translation }) => [String(id), translation]));
+        lastRenderedId = null;
+        setStatus("ready", `已載入快取 · ${state.translations.size} 句`);
+      }
+    } catch {
+      // Silent cache check fallback
+    }
+  }
+
   async function translateCurrentTrack(force = false) {
     if (!state.settings?.enabled || !state.playbackStarted || !state.watchId || !state.cues.length) return;
     if (translationPromise) return translationPromise;
@@ -148,6 +183,7 @@
     setStatus("translating", `整集翻譯中 · ${state.cues.length} 句`);
     translationPromise = chrome.runtime.sendMessage({
       type: "TRANSLATE_EPISODE",
+      watchId: state.watchId,
       cues: state.cues,
       metadata: state.metadata,
       model: state.settings.model,
@@ -175,6 +211,7 @@
     lastRenderedId = null;
     if (!state.playbackStarted) {
       setStatus("waiting", `已擷取字幕 · 播放後翻譯 ${cues.length} 句`);
+      void checkForCachedTranslations();
       return true;
     }
     setStatus("captured", `已擷取整集字幕 · ${cues.length} 句`);

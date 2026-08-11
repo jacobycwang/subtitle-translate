@@ -60,25 +60,56 @@ async function loadSettings() {
   elements.fontScaleValue.textContent = `${Math.round(settings.fontScale * 100)}%`;
 }
 
+function renderInactiveStatus(message) {
+  elements.pageStatus.textContent = message;
+  elements.statusPanel.dataset.state = "error";
+  elements.cueCount.textContent = "...";
+  elements.translate.disabled = true;
+  elements.translate.dataset.state = "disabled";
+  elements.translate.querySelector(".button-label").textContent = "播放後可翻譯";
+}
+
 async function refreshPageStatus() {
   const tab = await getActiveTab();
-  if (!tab?.id) throw new Error("找不到目前分頁");
+  if (!tab?.id) {
+    renderInactiveStatus("找不到目前分頁");
+    return;
+  }
+
   try {
     const response = await chrome.tabs.sendMessage(tab.id, { type: "GET_PAGE_STATUS" });
-    if (!response?.ok) throw new Error(response?.error || "Netflix 尚未就緒");
-    elements.pageStatus.textContent = response.detail;
-    elements.statusPanel.dataset.state = response.status;
-    elements.cueCount.textContent = response.cueCount ? `${response.translatedCount}/${response.cueCount}` : "...";
-    elements.translate.disabled = !response.playbackStarted;
-    elements.translate.dataset.state = response.playbackStarted ? "default" : "disabled";
-    elements.translate.querySelector(".button-label").textContent = response.playbackStarted ? "重新翻譯這一集" : "播放後可翻譯";
+    if (!response?.ok) {
+      renderInactiveStatus(response?.error || "請開啟 Netflix 播放頁");
+      return;
+    }
+
+    elements.pageStatus.textContent = response.detail || "就緒";
+    elements.statusPanel.dataset.state = response.status || "waiting";
+
+    if (response.cueCount) {
+      elements.cueCount.textContent = `${response.translatedCount || 0}/${response.cueCount}`;
+    } else {
+      elements.cueCount.textContent = "...";
+    }
+
+    const isTranslating = response.status === "translating";
+    const canRetranslate = response.playbackStarted && !isTranslating && Boolean(response.cueCount);
+
+    if (isTranslating) {
+      elements.translate.disabled = true;
+      elements.translate.dataset.state = "loading";
+      elements.translate.querySelector(".button-label").textContent = "整集翻譯中…";
+    } else if (canRetranslate) {
+      elements.translate.disabled = false;
+      elements.translate.dataset.state = "default";
+      elements.translate.querySelector(".button-label").textContent = "重新翻譯這一集";
+    } else {
+      elements.translate.disabled = true;
+      elements.translate.dataset.state = "disabled";
+      elements.translate.querySelector(".button-label").textContent = response.playbackStarted ? "等待字幕軌" : "播放後可翻譯";
+    }
   } catch {
-    elements.pageStatus.textContent = "請開啟 Netflix 播放頁";
-    elements.statusPanel.dataset.state = "error";
-    elements.cueCount.textContent = "...";
-    elements.translate.disabled = true;
-    elements.translate.dataset.state = "disabled";
-    elements.translate.querySelector(".button-label").textContent = "播放後可翻譯";
+    renderInactiveStatus("請開啟 Netflix 播放頁");
   }
 }
 
@@ -121,6 +152,20 @@ elements.fontScale.addEventListener("input", () => {
 });
 elements.translate.addEventListener("click", () => void retranslate());
 elements.openOptions.addEventListener("click", () => chrome.runtime.openOptionsPage());
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type === "PAGE_STATUS_CHANGED") {
+    void refreshPageStatus();
+  }
+});
+
+const statusPoll = setInterval(() => {
+  void refreshPageStatus();
+}, 800);
+
+window.addEventListener("unload", () => {
+  clearInterval(statusPoll);
+});
 
 Promise.all([loadSettings(), refreshPageStatus(), refreshKeyStatus()]).catch((error) => {
   elements.pageStatus.textContent = error.message;
