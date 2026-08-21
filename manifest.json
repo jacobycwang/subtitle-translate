@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Netflix AI 雙字幕",
-  "description": "Use Gemini to translate a full Netflix episode with consistent context and show Japanese beside Traditional Chinese.",
+  "name": "AI 雙字幕（Netflix／TBS／TVer）",
+  "description": "Use Gemini to translate a full Netflix or TBS FREE episode with consistent context and show Japanese beside Traditional Chinese.",
   "version": "0.1.0",
   "minimum_chrome_version": "120",
   "icons": {
@@ -10,10 +10,18 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["storage", "activeTab"],
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
   "host_permissions": [
     "https://www.netflix.com/*",
     "https://*.nflxvideo.net/*",
+    "https://cu.tbs.co.jp/*",
+    "https://tver.jp/*",
+    "https://tracks.streaks.jp/*",
+    "https://arib-vtt.streaks.jp/*",
+    "https://translate.googleapis.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
   "background": {
@@ -27,27 +35,50 @@
       "128": "icons/icon-128.png"
     },
     "default_popup": "popup.html",
-    "default_title": "Netflix AI 雙字幕"
+    "default_title": "AI 雙字幕（Netflix／TBS／TVer）"
   },
   "options_page": "options.html",
   "content_scripts": [
     {
-      "matches": ["https://www.netflix.com/*"],
-      "js": ["page-bridge.js"],
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://cu.tbs.co.jp/*",
+        "https://tver.jp/*"
+      ],
+      "js": [
+        "page-bridge.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.netflix.com/*"],
-      "js": ["shared/subtitles.js", "content.js"],
-      "css": ["tokens.css", "content.css"],
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://cu.tbs.co.jp/*",
+        "https://tver.jp/*"
+      ],
+      "js": [
+        "shared/sites.js",
+        "shared/subtitles.js",
+        "content.js"
+      ],
+      "css": [
+        "tokens.css",
+        "content.css"
+      ],
       "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["tokens.css"],
-      "matches": ["https://www.netflix.com/*"]
+      "resources": [
+        "tokens.css"
+      ],
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://cu.tbs.co.jp/*",
+        "https://tver.jp/*"
+      ]
     }
   ]
 }

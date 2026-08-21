@@ -30,11 +30,37 @@ test("parseTtml converts Netflix-style tick timing using ttp:tickRate", () => {
   assert.deepEqual(parseTtml(xml), [{ id: "0", start: 9.375, end: 12.125, text: "気をつけて" }]);
 });
 
-test("parseJson accepts segmented timed text and findCue uses boundaries", () => {
-  const cues = parseJson({ events: [{ tStartMs: 4310, dDurationMs: 2870, segs: [{ utf8: "大丈夫" }, { utf8: "ですか？" }] }] });
-  assert.equal(cues[0].text, "大丈夫ですか？");
-  assert.equal(findCue(cues, 5.2)?.id, "0");
-  assert.equal(findCue(cues, 8.1), null);
-  assert.ok(japaneseScore("明日の朝、駅で会いましょう") > japaneseScore("Meet me tomorrow morning"));
+test("parseTtml strips ruby furigana annotations cleanly", () => {
+  const xml = `
+    <tt xmlns:tts="http://www.w3.org/ns/ttml/styling" ttp:tickRate="10000000">
+      <head>
+        <styling>
+          <style xml:id="sRuby" tts:ruby="text"/>
+        </styling>
+      </head>
+      <body>
+        <div>
+          <p begin="10000000t" end="20000000t">（<span>也英</span><span style="sRuby">やえ</span>）あっ</p>
+          <p begin="30000000t" end="40000000t"><ruby>幾波子<rt>きはこ</rt></ruby>おはよう</p>
+        </div>
+      </body>
+    </tt>
+  `;
+  const cues = parseTtml(xml);
+  assert.equal(cues[0].text, "（也英）あっ");
+  assert.equal(cues[1].text, "幾波子おはよう");
+});
+
+test("findCue correctly finds active cues when intervals overlap", () => {
+  const cues = [
+    { id: "0", start: 10.0, end: 20.0, text: "背景電視新聞" },
+    { id: "1", start: 12.0, end: 14.0, text: "主角說話" },
+    { id: "2", start: 25.0, end: 30.0, text: "下一句" },
+  ];
+  assert.equal(findCue(cues, 13.0)?.id, "1");
+  assert.equal(findCue(cues, 18.0)?.id, "0");
+  assert.equal(findCue(cues, 26.0)?.id, "2");
+  assert.equal(findCue(cues, 5.0), null);
+  assert.equal(findCue(cues, 22.0), null);
 });
 

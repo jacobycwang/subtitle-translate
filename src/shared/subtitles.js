@@ -13,6 +13,7 @@
   function cleanText(value) {
     return decodeEntities(
       String(value || "")
+        .replace(/<(?:rt|rp)\b[^>]*>[\s\S]*?<\/(?:rt|rp)>/giu, "")
         .replace(/<br\s*\/?>/giu, "\n")
         .replace(/<[^>]+>/gu, "")
         .replace(/[\t ]+/gu, " ")
@@ -57,11 +58,29 @@
 
   function parseTtml(source) {
     const cues = [];
-    const documentSource = String(source || "");
+    let documentSource = String(source || "");
     const rates = {
       tickRate: /\b(?:ttp:)?tickRate=["']([^"']+)["']/iu.exec(documentSource)?.[1],
       frameRate: /\b(?:ttp:)?frameRate=["']([^"']+)["']/iu.exec(documentSource)?.[1],
     };
+
+    // Strip TTML ruby annotations so furigana does not corrupt kanji readings
+    const rubyStyles = new Set();
+    for (const match of documentSource.matchAll(/<style\b([^>]*)\/?>/giu)) {
+      const attrs = match[1];
+      const idMatch = /\b(?:xml:)?id=["']([^"']+)["']/iu.exec(attrs);
+      if (idMatch && /\b(?:tts:)?ruby=["'](?:text|rubyText)["']/iu.test(attrs)) {
+        rubyStyles.add(idMatch[1]);
+      }
+    }
+    if (rubyStyles.size > 0) {
+      const stylePattern = Array.from(rubyStyles).map((s) => s.replace(/[-/\\^$*+?.()|[\]{}]/gu, "\\$&")).join("|");
+      const rubySpanRegex = new RegExp(`<span\\b[^>]*\\bstyle=["'][^"']*(?:${stylePattern})[^"']*["'][^>]*>[\\s\\S]*?<\\/span>`, "giu");
+      documentSource = documentSource.replace(rubySpanRegex, "");
+    }
+    documentSource = documentSource.replace(/<span\b[^>]*\b(?:tts:)?ruby=["'](?:text|rubyText)["'][^>]*>[\s\S]*?<\/span>/giu, "");
+    documentSource = documentSource.replace(/<(?:rt|rp)\b[^>]*>[\s\S]*?<\/(?:rt|rp)>/giu, "");
+
     const paragraphPattern = /<p\b([^>]*)>([\s\S]*?)<\/p>/giu;
     for (const match of documentSource.matchAll(paragraphPattern)) {
       const attributes = match[1];
@@ -115,14 +134,26 @@
   }
 
   function findCue(cues, time) {
+    if (!Array.isArray(cues) || !cues.length) return null;
     let low = 0;
     let high = cues.length - 1;
+    let bestIdx = -1;
     while (low <= high) {
-      const middle = Math.floor((low + high) / 2);
-      const cue = cues[middle];
-      if (time < cue.start) high = middle - 1;
-      else if (time > cue.end) low = middle + 1;
-      else return cue;
+      const mid = Math.floor((low + high) / 2);
+      if (cues[mid].start <= time) {
+        bestIdx = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    if (bestIdx === -1) return null;
+    for (let i = bestIdx; i >= 0; i--) {
+      const cue = cues[i];
+      if (time >= cue.start && time <= cue.end) {
+        return cue;
+      }
+      if (time - cue.start > 30) break;
     }
     return null;
   }

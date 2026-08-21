@@ -4,10 +4,14 @@ const elements = {
   enabled: document.querySelector("#enabled"),
   sourceLanguage: document.querySelector("#source-language"),
   targetLanguage: document.querySelector("#target-language"),
+  engine: document.querySelector("#engine"),
   model: document.querySelector("#model"),
+  modelField: document.querySelector("#model-field"),
   showSecondary: document.querySelector("#show-secondary"),
   fontScale: document.querySelector("#font-scale"),
   fontScaleValue: document.querySelector("#font-scale-value"),
+  bottomOffset: document.querySelector("#bottom-offset"),
+  bottomOffsetValue: document.querySelector("#bottom-offset-value"),
   translate: document.querySelector("#translate"),
   pageStatus: document.querySelector("#page-status"),
   statusPanel: document.querySelector(".status-panel"),
@@ -27,7 +31,7 @@ async function notifyPage() {
   try {
     await chrome.tabs.sendMessage(tab.id, { type: "SETTINGS_UPDATED" });
   } catch {
-    // A non-Netflix active tab has no content script.
+    // An unsupported active tab has no content script.
   }
 }
 
@@ -38,12 +42,15 @@ async function saveSettings() {
     enabled: elements.enabled.checked,
     sourceLanguage: elements.sourceLanguage.value,
     targetLanguage: elements.targetLanguage.value,
+    engine: elements.engine.value,
     model: elements.model.value,
     showSecondary: elements.showSecondary.checked,
     fontScale: Number(elements.fontScale.value),
+    bottomOffset: Number(elements.bottomOffset.value),
   });
   await chrome.storage.local.set({ settings });
   elements.fontScaleValue.textContent = `${Math.round(settings.fontScale * 100)}%`;
+  elements.bottomOffsetValue.textContent = `${settings.bottomOffset}%`;
   await notifyPage();
 }
 
@@ -54,10 +61,20 @@ async function loadSettings() {
   elements.enabled.checked = settings.enabled;
   elements.sourceLanguage.value = settings.sourceLanguage;
   elements.targetLanguage.value = settings.targetLanguage;
+  elements.engine.value = settings.engine;
   elements.model.value = settings.model;
+  syncEngineFields();
   elements.showSecondary.checked = settings.showSecondary;
   elements.fontScale.value = String(settings.fontScale);
   elements.fontScaleValue.textContent = `${Math.round(settings.fontScale * 100)}%`;
+  elements.bottomOffset.value = String(settings.bottomOffset);
+  elements.bottomOffsetValue.textContent = `${settings.bottomOffset}%`;
+}
+
+function syncEngineFields() {
+  const usesGemini = elements.engine.value === "gemini";
+  elements.modelField.hidden = !usesGemini;
+  elements.keyStatus.hidden = !usesGemini;
 }
 
 function renderInactiveStatus(message) {
@@ -66,7 +83,7 @@ function renderInactiveStatus(message) {
   elements.cueCount.textContent = "...";
   elements.translate.disabled = true;
   elements.translate.dataset.state = "disabled";
-  elements.translate.querySelector(".button-label").textContent = "播放後可翻譯";
+  elements.translate.querySelector(".button-label").textContent = "等待日文字幕軌";
 }
 
 async function refreshPageStatus() {
@@ -79,7 +96,7 @@ async function refreshPageStatus() {
   try {
     const response = await chrome.tabs.sendMessage(tab.id, { type: "GET_PAGE_STATUS" });
     if (!response?.ok) {
-      renderInactiveStatus(response?.error || "請開啟 Netflix 播放頁");
+      renderInactiveStatus(response?.error || "請開啟 Netflix 或 TBS FREE 播放頁");
       return;
     }
 
@@ -93,7 +110,7 @@ async function refreshPageStatus() {
     }
 
     const isTranslating = response.status === "translating";
-    const canRetranslate = response.playbackStarted && !isTranslating && Boolean(response.cueCount);
+    const canRetranslate = !isTranslating && Boolean(response.cueCount);
 
     if (isTranslating) {
       elements.translate.disabled = true;
@@ -106,10 +123,10 @@ async function refreshPageStatus() {
     } else {
       elements.translate.disabled = true;
       elements.translate.dataset.state = "disabled";
-      elements.translate.querySelector(".button-label").textContent = response.playbackStarted ? "等待字幕軌" : "播放後可翻譯";
+      elements.translate.querySelector(".button-label").textContent = "等待日文字幕軌";
     }
   } catch {
-    renderInactiveStatus("請開啟 Netflix 播放頁");
+    renderInactiveStatus("請開啟 Netflix 或 TBS FREE 播放頁");
   }
 }
 
@@ -144,9 +161,15 @@ async function retranslate() {
   }
 }
 
-for (const element of [elements.enabled, elements.model, elements.showSecondary, elements.fontScale]) {
+for (const element of [elements.enabled, elements.engine, elements.model, elements.showSecondary, elements.fontScale, elements.bottomOffset]) {
   element.addEventListener("change", () => void saveSettings());
 }
+elements.engine.addEventListener("change", syncEngineFields);
+
+elements.bottomOffset.addEventListener("input", () => {
+  elements.bottomOffsetValue.textContent = `${elements.bottomOffset.value}%`;
+});
+
 elements.fontScale.addEventListener("input", () => {
   elements.fontScaleValue.textContent = `${Math.round(Number(elements.fontScale.value) * 100)}%`;
 });

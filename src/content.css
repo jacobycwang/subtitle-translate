@@ -1,4 +1,5 @@
-html.nats-active .player-timedtext-text-container {
+html.nats-active .player-timedtext-text-container,
+html.nats-active .vjs-text-track-display {
   opacity: 0 !important;
 }
 
@@ -16,6 +17,7 @@ html.nats-active .player-timedtext-text-container {
 }
 
 #nats-overlay .nats-status {
+  display: none;
   position: absolute;
   inset-block-start: clamp(1rem, 3vh, 1.75rem);
   inset-inline-end: clamp(1rem, 2.5vw, 1.75rem);
@@ -36,20 +38,10 @@ html.nats-active .player-timedtext-text-container {
   transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
 }
 
-#nats-overlay[data-state="ready"] .nats-status,
-#nats-overlay[data-state="waiting"] .nats-status {
-  opacity: 0;
-  transform: translateY(-0.35rem);
-}
-
-#nats-overlay[data-state="error"] .nats-status {
-  border-color: var(--color-error);
-}
-
 #nats-overlay .nats-cues {
   position: absolute;
   inset-inline: clamp(1rem, 7vw, 5rem);
-  inset-block-end: clamp(6.5rem, 13vh, 9.5rem);
+  inset-block-end: var(--nats-cue-bottom, 13vh);
   display: grid;
   justify-items: center;
   gap: 0.12em;

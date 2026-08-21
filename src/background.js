@@ -1,4 +1,4 @@
-importScripts("config.js", "shared/settings.js", "shared/gemini.js");
+importScripts("config.js", "shared/settings.js", "shared/gemini.js", "shared/google-translate.js");
 
 const CACHE_INDEX_KEY = "translationCacheIndex";
 const CACHE_PREFIX = "translationCache:";
@@ -47,6 +47,7 @@ async function checkCache(message) {
     cues: message.cues.map(({ id, start, end, text }) => ({ id, start, end, text })),
     sourceLanguage: settings.sourceLanguage,
     targetLanguage: settings.targetLanguage,
+    engine: settings.engine,
     model,
   });
   const cacheKey = await digest(fingerprint);
@@ -62,6 +63,17 @@ async function checkCache(message) {
   return { cached: false };
 }
 
+async function runTranslation(settings, model, message) {
+  const input = {
+    cues: message.cues,
+    metadata: message.metadata,
+    sourceLanguage: settings.sourceLanguage,
+    targetLanguage: settings.targetLanguage,
+  };
+  if (settings.engine === "google") return GoogleTranslation.translateEpisode(input);
+  return GeminiTranslation.translateEpisode({ ...input, apiKey: settings.apiKey || globalThis.BUILD_CONFIG?.geminiApiKey, model });
+}
+
 async function translate(message) {
   const settings = await getSettings();
   const model = message.model || settings.model;
@@ -71,8 +83,11 @@ async function translate(message) {
     cues: message.cues.map(({ id, start, end, text }) => ({ id, start, end, text })),
     sourceLanguage: settings.sourceLanguage,
     targetLanguage: settings.targetLanguage,
+    engine: settings.engine,
     model,
   });
+  if (message.live) return { translations: await runTranslation(settings, model, message), cached: false };
+
   const cacheKey = await digest(fingerprint);
   if (!message.force) {
     const cached = await getCached(cacheKey);
@@ -85,14 +100,7 @@ async function translate(message) {
     }
   }
 
-  const translations = await GeminiTranslation.translateEpisode({
-    apiKey: settings.apiKey || globalThis.BUILD_CONFIG?.geminiApiKey,
-    model,
-    cues: message.cues,
-    metadata: message.metadata,
-    sourceLanguage: settings.sourceLanguage,
-    targetLanguage: settings.targetLanguage,
-  });
+  const translations = await runTranslation(settings, model, message);
   await setCached(cacheKey, translations);
   return { translations, cached: false, cacheKey };
 }

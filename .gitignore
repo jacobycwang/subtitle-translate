@@ -4,3 +4,4 @@ src/config.js
 eval-data/
 eval-results/
 .DS_Store
+subtitle-translate-*.zip

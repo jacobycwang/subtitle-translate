@@ -9,7 +9,7 @@ Chrome Manifest V3 extension that captures the complete Japanese Netflix subtitl
 3. Open `chrome://extensions`, enable Developer mode, choose “Load unpacked”, and select `dist/`.
 4. Open a Netflix title, select Japanese subtitles, and start playback. The extension captures the complete subtitle response and translates the episode automatically.
 
-The popup defaults to `ja → zh-TW`, dual subtitles, and `gemini-3.6-flash`. You can switch to `gemini-3.1-pro-preview`, resize subtitles, retry the current episode, or store a browser-specific key from the options page.
+The popup defaults to `ja → zh-TW`, dual subtitles, and `gemini-3.7-flash`. You can switch to `gemini-3.1-pro-preview`, resize subtitles, retry the current episode, or store a browser-specific key from the options page.
 
 ## How consistency works
 
