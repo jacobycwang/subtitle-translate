@@ -28,9 +28,3 @@ test("mergeSettings bounds the vertical subtitle offset", () => {
   assert.equal(mergeSettings({ bottomOffset: 26 }).bottomOffset, 26);
   assert.equal(mergeSettings({ bottomOffset: "nope" }).bottomOffset, 13);
 });
-
-test("mergeSettings keeps only supported translation engines", () => {
-  assert.equal(DEFAULT_SETTINGS.engine, "gemini");
-  assert.equal(mergeSettings({ engine: "google" }).engine, "google");
-  assert.equal(mergeSettings({ engine: "deepl" }).engine, "gemini");
-});

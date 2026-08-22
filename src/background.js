@@ -1,4 +1,4 @@
-importScripts("config.js", "shared/settings.js", "shared/gemini.js", "shared/google-translate.js");
+importScripts("config.js", "shared/settings.js", "shared/gemini.js");
 
 const CACHE_INDEX_KEY = "translationCacheIndex";
 const CACHE_PREFIX = "translationCache:";
@@ -47,7 +47,6 @@ async function checkCache(message) {
     cues: message.cues.map(({ id, start, end, text }) => ({ id, start, end, text })),
     sourceLanguage: settings.sourceLanguage,
     targetLanguage: settings.targetLanguage,
-    engine: settings.engine,
     model,
   });
   const cacheKey = await digest(fingerprint);
@@ -70,7 +69,6 @@ async function runTranslation(settings, model, message) {
     sourceLanguage: settings.sourceLanguage,
     targetLanguage: settings.targetLanguage,
   };
-  if (settings.engine === "google") return GoogleTranslation.translateEpisode(input);
   return GeminiTranslation.translateEpisode({ ...input, apiKey: settings.apiKey || globalThis.BUILD_CONFIG?.geminiApiKey, model });
 }
 
@@ -83,7 +81,6 @@ async function translate(message) {
     cues: message.cues.map(({ id, start, end, text }) => ({ id, start, end, text })),
     sourceLanguage: settings.sourceLanguage,
     targetLanguage: settings.targetLanguage,
-    engine: settings.engine,
     model,
   });
   if (message.live) return { translations: await runTranslation(settings, model, message), cached: false };

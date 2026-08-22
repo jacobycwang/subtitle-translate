@@ -24,7 +24,6 @@ test("manifest grants only supported playback and Gemini hosts", () => {
     "https://tver.jp/*",
     "https://tracks.streaks.jp/*",
     "https://arib-vtt.streaks.jp/*",
-    "https://translate.googleapis.com/*",
     "https://generativelanguage.googleapis.com/*",
   ]);
 });

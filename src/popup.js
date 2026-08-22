@@ -4,7 +4,6 @@ const elements = {
   enabled: document.querySelector("#enabled"),
   sourceLanguage: document.querySelector("#source-language"),
   targetLanguage: document.querySelector("#target-language"),
-  engine: document.querySelector("#engine"),
   model: document.querySelector("#model"),
   modelField: document.querySelector("#model-field"),
   showSecondary: document.querySelector("#show-secondary"),
@@ -42,7 +41,6 @@ async function saveSettings() {
     enabled: elements.enabled.checked,
     sourceLanguage: elements.sourceLanguage.value,
     targetLanguage: elements.targetLanguage.value,
-    engine: elements.engine.value,
     model: elements.model.value,
     showSecondary: elements.showSecondary.checked,
     fontScale: Number(elements.fontScale.value),
@@ -61,20 +59,12 @@ async function loadSettings() {
   elements.enabled.checked = settings.enabled;
   elements.sourceLanguage.value = settings.sourceLanguage;
   elements.targetLanguage.value = settings.targetLanguage;
-  elements.engine.value = settings.engine;
   elements.model.value = settings.model;
-  syncEngineFields();
   elements.showSecondary.checked = settings.showSecondary;
   elements.fontScale.value = String(settings.fontScale);
   elements.fontScaleValue.textContent = `${Math.round(settings.fontScale * 100)}%`;
   elements.bottomOffset.value = String(settings.bottomOffset);
   elements.bottomOffsetValue.textContent = `${settings.bottomOffset}%`;
-}
-
-function syncEngineFields() {
-  const usesGemini = elements.engine.value === "gemini";
-  elements.modelField.hidden = !usesGemini;
-  elements.keyStatus.hidden = !usesGemini;
 }
 
 function renderInactiveStatus(message) {
@@ -161,10 +151,9 @@ async function retranslate() {
   }
 }
 
-for (const element of [elements.enabled, elements.engine, elements.model, elements.showSecondary, elements.fontScale, elements.bottomOffset]) {
+for (const element of [elements.enabled, elements.model, elements.showSecondary, elements.fontScale, elements.bottomOffset]) {
   element.addEventListener("change", () => void saveSettings());
 }
-elements.engine.addEventListener("change", syncEngineFields);
 
 elements.bottomOffset.addEventListener("input", () => {
   elements.bottomOffsetValue.textContent = `${elements.bottomOffset.value}%`;
