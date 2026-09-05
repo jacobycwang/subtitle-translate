@@ -1,7 +1,7 @@
 (function initGemini(globalScope) {
   "use strict";
 
-  const MODEL_NAMES = Object.freeze(["gemini-3.7-flash", "gemini-3.1-pro-preview"]);
+  const MODEL_NAMES = Object.freeze(["gemini-3.8-flash", "gemini-3.1-pro-preview"]);
   const MAX_BATCH_CUES = 64;
 
   function buildEpisodePrompt({ cues, targetCues = cues, metadata = {}, sourceLanguage = "ja", targetLanguage = "zh-TW" }) {

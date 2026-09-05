@@ -10,14 +10,14 @@ test("defaults to Japanese, Traditional Chinese, dual subtitles, and Gemini 3.7 
       secondary: DEFAULT_SETTINGS.showSecondary,
       model: DEFAULT_SETTINGS.model,
     },
-    { source: "ja", target: "zh-TW", secondary: true, model: "gemini-3.7-flash" },
+    { source: "ja", target: "zh-TW", secondary: true, model: "gemini-3.8-flash" },
   );
 });
 
 test("mergeSettings bounds font size and rejects unsupported models", () => {
   assert.equal(mergeSettings({ fontScale: 3.7 }).fontScale, 1.5);
   assert.equal(mergeSettings({ fontScale: 0.2 }).fontScale, 0.75);
-  assert.equal(mergeSettings({ model: "gemini-invented" }).model, "gemini-3.7-flash");
+  assert.equal(mergeSettings({ model: "gemini-invented" }).model, "gemini-3.8-flash");
 });
 
 

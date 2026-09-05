@@ -35,7 +35,7 @@ test("request requires structured one-to-one subtitle output", () => {
 test("translateEpisode sends the selected model and parses fenced fallback JSON", async () => {
   let calledUrl;
   const translations = await translateEpisode(
-    { apiKey: "test-key", model: "gemini-3.7-flash", ...episode },
+    { apiKey: "test-key", model: "gemini-3.8-flash", ...episode },
     async (url) => {
       calledUrl = url;
       return {
@@ -59,7 +59,7 @@ test("validateTranslations aligns cues by id and prevents subtitle time shifts",
   // Missing cue 42 in response: cues 7 and 19 get translations, cue 42 gets fallback, NO shift occurs
   const partialResponse = [{ id: "7", translation: "老師還沒來。" }, { id: "19", translation: "先開始吧。" }];
   const partialResult = await translateEpisode(
-    { apiKey: "test-key", model: "gemini-3.7-flash", ...episode },
+    { apiKey: "test-key", model: "gemini-3.8-flash", ...episode },
     async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(partialResponse) }] } }] }) }),
   );
   assert.equal(partialResult.length, 3);
@@ -70,7 +70,7 @@ test("validateTranslations aligns cues by id and prevents subtitle time shifts",
   // Reordered cues in response: mapped back to exact cue ID order without shift
   const reorderedResponse = [{ id: "42", translation: "還記得約定嗎？" }, { id: "7", translation: "老師沒來。" }, { id: "19", translation: "開始吧。" }];
   const reorderedResult = await translateEpisode(
-    { apiKey: "test-key", model: "gemini-3.7-flash", ...episode },
+    { apiKey: "test-key", model: "gemini-3.8-flash", ...episode },
     async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(reorderedResponse) }] } }] }) }),
   );
   assert.deepEqual(reorderedResult.map(({ id }) => id), ["7", "19", "42"]);
@@ -80,7 +80,7 @@ test("validateTranslations aligns cues by id and prevents subtitle time shifts",
   // Batch-relative 0-based indexing: mapped to global cue IDs
   const localIndexResponse = [{ id: "0", translation: "老師沒來。" }, { id: "1", translation: "先開始吧。" }, { id: "2", translation: "約定呢？" }];
   const localIndexResult = await translateEpisode(
-    { apiKey: "test-key", model: "gemini-3.7-flash", ...episode },
+    { apiKey: "test-key", model: "gemini-3.8-flash", ...episode },
     async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(localIndexResponse) }] } }] }) }),
   );
   assert.deepEqual(localIndexResult.map(({ id }) => id), ["7", "19", "42"]);
@@ -96,7 +96,7 @@ test("translateEpisode rejects completely invalid or unparseable payloads", asyn
   for (const payload of invalidPayloads) {
     await assert.rejects(
       translateEpisode(
-        { apiKey: "test-key", model: "gemini-3.7-flash", ...episode },
+        { apiKey: "test-key", model: "gemini-3.8-flash", ...episode },
         async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(payload) }] } }] }) }),
       ),
       /cue ids/u,
@@ -113,7 +113,7 @@ test("translateEpisode batches large outputs while every request retains complet
   }));
   const requests = [];
   const translations = await translateEpisode(
-    { apiKey: "test-key", model: "gemini-3.7-flash", ...episode, cues },
+    { apiKey: "test-key", model: "gemini-3.8-flash", ...episode, cues },
     async (_url, options) => {
       const body = JSON.parse(options.body);
       const batch = cues.slice(requests.length * 64, (requests.length + 1) * 64);

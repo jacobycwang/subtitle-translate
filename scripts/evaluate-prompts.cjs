@@ -99,7 +99,7 @@ async function main() {
   if (!apiKey) throw new Error("Missing GEMINI_API_KEY in environment or .env");
   const datasetPath = readArg("dataset", "eval-data/dataset.json");
   const promptsPath = readArg("prompts", "eval/prompts.json");
-  const model = readArg("model", "gemini-3.7-flash");
+  const model = readArg("model", "gemini-3.8-flash");
   const judgeModel = readArg("judge-model", "gemini-3.1-pro-preview");
   const limit = Number(readArg("limit", "24"));
   const dataset = JSON.parse(fs.readFileSync(datasetPath, "utf8"));

@@ -5,7 +5,7 @@
     enabled: true,
     sourceLanguage: "ja",
     targetLanguage: "zh-TW",
-    model: "gemini-3.7-flash",
+    model: "gemini-3.8-flash",
     showSecondary: true,
     fontScale: 1,
     bottomOffset: 13,
@@ -18,7 +18,7 @@
     settings.showSecondary = Boolean(settings.showSecondary);
     settings.fontScale = Math.min(1.5, Math.max(0.75, Number(settings.fontScale) || 1));
     settings.bottomOffset = Math.min(40, Math.max(2, Number(settings.bottomOffset) || DEFAULT_SETTINGS.bottomOffset));
-    if (!new Set(["gemini-3.7-flash", "gemini-3.1-pro-preview"]).has(settings.model)) {
+    if (!new Set(["gemini-3.8-flash", "gemini-3.1-pro-preview"]).has(settings.model)) {
       settings.model = DEFAULT_SETTINGS.model;
     }
     return settings;

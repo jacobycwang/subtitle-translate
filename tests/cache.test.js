@@ -29,7 +29,7 @@ test("cache key remains deterministic across page refreshes and volatile metadat
     cues,
     sourceLanguage: "ja",
     targetLanguage: "zh-TW",
-    model: "gemini-3.7-flash",
+    model: "gemini-3.8-flash",
   });
 
   const afterRefreshKey = await computeCacheKey({
@@ -37,7 +37,7 @@ test("cache key remains deterministic across page refreshes and volatile metadat
     cues,
     sourceLanguage: "ja",
     targetLanguage: "zh-TW",
-    model: "gemini-3.7-flash",
+    model: "gemini-3.8-flash",
   });
 
   assert.equal(beforeRefreshKey, afterRefreshKey);
