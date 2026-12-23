@@ -50,7 +50,7 @@ test("translateEpisode sends the selected model and parses fenced fallback JSON"
       };
     },
   );
-  assert.match(calledUrl, /gemini-3\.7-flash:generateContent$/u);
+  assert.match(calledUrl, /gemini-3\.8-flash:generateContent$/u);
   assert.equal(translations.length, 3);
   assert.deepEqual(translations[0], { id: "7", translation: "老師還沒來。" });
 });
